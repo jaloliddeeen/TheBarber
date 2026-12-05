@@ -38,6 +38,8 @@
 		48A0ED5D30B9B27000E10D28 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED5C30B9B27000E10D28 /* EmptyStateView.swift */; };
 		48A0ED6330C3FDE600E10D28 /* SupabaseManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */; };
 		48A0ED6630C3FF4800E10D28 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 48A0ED6530C3FF4800E10D28 /* Supabase */; };
+		48A0ED6A30C48AFF00E10D28 /* Barber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6930C48AFF00E10D28 /* Barber.swift */; };
+		48A0ED6C30C48B4700E10D28 /* BarberService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6B30C48B4700E10D28 /* BarberService.swift */; };
 		48D5F62630311CF00018502A /* BookingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F62530311CF00018502A /* BookingsView.swift */; };
 		48D5F62A3031ADA10018502A /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F6293031ADA10018502A /* MapView.swift */; };
 		48D5F62C3031B9880018502A /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F62B3031B9880018502A /* ProfileView.swift */; };
@@ -87,6 +89,8 @@
 		48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseManager.swift; sourceTree = "<group>"; };
 		48A0ED6730C403F300E10D28 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 		48A0ED6830C485BA00E10D28 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		48A0ED6930C48AFF00E10D28 /* Barber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Barber.swift; sourceTree = "<group>"; };
+		48A0ED6B30C48B4700E10D28 /* BarberService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarberService.swift; sourceTree = "<group>"; };
 		48D5F62530311CF00018502A /* BookingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingsView.swift; sourceTree = "<group>"; };
 		48D5F6293031ADA10018502A /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
 		48D5F62B3031B9880018502A /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -186,6 +190,7 @@
 		48A0ED5F30BB214900E10D28 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				48A0ED6930C48AFF00E10D28 /* Barber.swift */,
 				48A0ED2F30B4A9C000E10D28 /* LocalNotificationService.swift */,
 				48A0ED3330B593F800E10D28 /* FilterOptions.swift */,
 				48A0ED4330B6A13B00E10D28 /* UserProfile.swift */,
@@ -220,7 +225,6 @@
 			isa = PBXGroup;
 			children = (
 				48A0ED6730C403F300E10D28 /* Secrets.xcconfig */,
-				48A0ED6830C485BA00E10D28 /* Info.plist */,
 				48FEDF85302BC21A0017569D /* TheBarber */,
 				48A0ED6430C3FF4800E10D28 /* Frameworks */,
 				48FEDF84302BC21A0017569D /* Products */,
@@ -238,11 +242,13 @@
 		48FEDF85302BC21A0017569D /* TheBarber */ = {
 			isa = PBXGroup;
 			children = (
+				48A0ED6830C485BA00E10D28 /* Info.plist */,
 				48A0ED6030BB21EE00E10D28 /* Views */,
 				485B368330939F8400DA5E4D /* Home */,
 				485B368430939FAA00DA5E4D /* Booking */,
 				485B368230939F6700DA5E4D /* Profile */,
 				48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */,
+				48A0ED6B30C48B4700E10D28 /* BarberService.swift */,
 				48FEDF8A302BC21C0017569D /* Assets.xcassets */,
 				48FEDF8C302BC21C0017569D /* Preview Content */,
 			);
@@ -346,12 +352,14 @@
 				48A0ED3830B599BF00E10D28 /* MapViewModel.swift in Sources */,
 				48FEDF89302BC21A0017569D /* RegisterView.swift in Sources */,
 				48FEDF97302BDDD40017569D /* HomeView.swift in Sources */,
+				48A0ED6C30C48B4700E10D28 /* BarberService.swift in Sources */,
 				485B367B3091614800DA5E4D /* SavedBarbersManager.swift in Sources */,
 				48FEDF87302BC21A0017569D /* TheBarberApp.swift in Sources */,
 				48A0ED5D30B9B27000E10D28 /* EmptyStateView.swift in Sources */,
 				48A0ED4C30B6A4BC00E10D28 /* ProfileHeaderCard.swift in Sources */,
 				48A0ED3630B5948100E10D28 /* FilterViewModel.swift in Sources */,
 				485B3686309483FC00DA5E4D /* BarberApplicationView.swift in Sources */,
+				48A0ED6A30C48AFF00E10D28 /* Barber.swift in Sources */,
 				48A0ED3230B4A9D800E10D28 /* NotificationsViewModel.swift in Sources */,
 				48A0ED4630B6A1CE00E10D28 /* ProfileViewModel.swift in Sources */,
 				48A0ED4230B699F900E10D28 /* BookingsViewModel.swift in Sources */,
