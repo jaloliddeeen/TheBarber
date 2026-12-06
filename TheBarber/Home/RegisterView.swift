@@ -24,35 +24,54 @@ struct RegisterView: View {
             RegisterHeaderView()
             
             VStack(spacing: 16) {
-                CustomInputField(icon: "person.fill") {
-                    TextField("First Name", text: $viewModel.name)
-                        .textContentType(.givenName)
-                        .focused($focusedField, equals: .name)
-                        .submitLabel(.next)
-                        .onSubmit {
-                            focusedField = .phone
-                        }
+                if !viewModel.isLoginMode {
+                    CustomInputField(icon: "person.fill") {
+                        TextField("First Name", text: $viewModel.name)
+                            .textContentType(.givenName)
+                    }
+                    CustomInputField(icon: "phone.fill") {
+                        TextField("Phone Number", text: $viewModel.phoneNumber)
+                            .keyboardType(.phonePad)
+                    }
                 }
                 
-                CustomInputField(icon: "phone.fill") {
-                    TextField("Phone Number", text: $viewModel.phoneNumber)
-                        .keyboardType(.phonePad)
-                        .textContentType(.telephoneNumber)
-                        .focused($focusedField, equals: .phone)
+                CustomInputField(icon: "envelope.fill") {
+                    TextField("Email", text: $viewModel.email)
+                        .keyboardType(.emailAddress)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                }
+                
+                CustomInputField(icon: "lock.fill") {
+                    SecureField("Password (min 6 chars)", text: $viewModel.password)
+                }
+                
+                if let error = viewModel.errorMessage {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundColor(.red)
                 }
             }
+
+            Button(viewModel.isLoginMode ? "Don't have an account? Sign Up" : "Already have an account? Sign In") {
+                withAnimation { viewModel.isLoginMode.toggle() }
+            }
+            .font(.subheadline)
+            .foregroundColor(.blue)
             
             Spacer()
             
             VStack(spacing: 8) {
                 PrimaryButton(
-                    title: "Continue",
-                    isEnabled: viewModel.isFormValid
+                    title: viewModel.isLoginMode ? "Sign In" : "Continue",
+                    isEnabled: viewModel.isFormValid,
+                    isLoading: viewModel.isLoading
                 ) {
-                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                        viewModel.completeRegistration()
+                    Task {
+                        if await viewModel.submit() {
+                            dismiss()
+                        }
                     }
-                    dismiss()
                 }
                 
                 SecondaryButton(title: "Skip") {

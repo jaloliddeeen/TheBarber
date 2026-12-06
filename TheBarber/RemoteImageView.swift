@@ -42,11 +42,15 @@ private final class RemoteImageLoader: ObservableObject {
             do {
                 let data: Data
                 
-                // If it's a Supabase barber-images URL, download via the working SupabaseClient
                 if let range = clean.range(of: "/barber-images/") {
                     let filePath = String(clean[range.upperBound...])
                     data = try await SupabaseManager.shared.client.storage
                         .from("barber-images")
+                        .download(path: filePath)
+                } else if let range = clean.range(of: "/avatars/") {
+                    let filePath = String(clean[range.upperBound...])
+                    data = try await SupabaseManager.shared.client.storage
+                        .from("avatars")
                         .download(path: filePath)
                 } else if let url = URL(string: clean) {
                     let (fetched, _) = try await URLSession.shared.data(from: url)

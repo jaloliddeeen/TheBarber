@@ -48,7 +48,9 @@ struct BookingsView: View {
             .navigationTitle("My bookings")
             .sheet(item: $viewModel.selectedBooking) { booking in
                 BookingDetailSheet(booking: booking) {
-                    viewModel.cancelBooking(booking, in: bookingsManager)
+                    Task {
+                        await viewModel.cancelBooking(booking, in: bookingsManager)
+                    }
                 }
                 .presentationDetents([.fraction(0.65), .large])
                 .presentationDragIndicator(.visible)

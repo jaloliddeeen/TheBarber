@@ -55,6 +55,9 @@ public final class EditProfileViewModel: ObservableObject {
     @Published public private(set) var isProcessingImage: Bool = false
     @Published public var errorMessage: String? = nil
     
+    @Published public private(set) var isSaving = false
+    @Published public private(set) var didRemoveAvatar = false
+    
     public var isFormValid: Bool {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -111,22 +114,26 @@ public final class EditProfileViewModel: ObservableObject {
         self.selectedPhotoItem = nil
     }
     
-    public func saveChanges() -> Bool {
-        guard isFormValid else { return false }
+    public func saveChanges() async -> Bool {
+        guard isFormValid, !isSaving else { return false }
+        isSaving = true
+        errorMessage = nil
+        defer { isSaving = false }
         
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
         
-        userDefaults.set(trimmedName, forKey: keyName)
-        userDefaults.set(trimmedPhone, forKey: keyPhone)
-        userDefaults.set(true, forKey: keyRegistration)
-        
-        if let avatarData, !avatarData.isEmpty {
-            userDefaults.set(avatarData, forKey: keyAvatar)
-        } else {
-            userDefaults.removeObject(forKey: keyAvatar)
+        do {
+            _ = try await AuthService.shared.updateProfile(
+                fullName: trimmedName,
+                phone: trimmedPhone,
+                avatarData: avatarData,
+                removeAvatar: didRemoveAvatar
+            )
+            return true
+        } catch {
+            errorMessage = "Could not save profile: \(error.localizedDescription)"
+            return false
         }
-        
-        return true
     }
 }

@@ -31,27 +31,25 @@ public final class ProfileViewModel: ObservableObject {
     }
     
     
-    public func loadProfile() {
-        let isRegistered = userDefaults.bool(forKey: keyRegistration)
-        let name = userDefaults.string(forKey: keyName) ?? ""
-        let phone = userDefaults.string(forKey: keyPhone) ?? ""
-        let avatarData = userDefaults.data(forKey: keyAvatar)
-        
-        self.userProfile = UserProfile(
-            name: name,
-            phone: phone,
-            avatarData: (avatarData?.isEmpty ?? true) ? nil : avatarData,
-            isRegistered: isRegistered && !name.isEmpty
-        )
+    func loadProfile() {
+        Task {
+            do {
+                if let cloudProfile = try await AuthService.shared.fetchCurrentProfile() {
+                    self.userProfile = cloudProfile
+                } else {
+                    self.userProfile = UserProfile(isRegistered: false)
+                }
+            } catch {
+                print("❌ Failed to load profile:", error)
+            }
+        }
     }
     
-    public func logout() {
-        userDefaults.set(false, forKey: keyRegistration)
-        userDefaults.removeObject(forKey: keyName)
-        userDefaults.removeObject(forKey: keyPhone)
-        userDefaults.removeObject(forKey: keyAvatar)
-        
-        loadProfile()
+    func logout() {
+        Task {
+            try? await AuthService.shared.signOut()
+            self.userProfile = UserProfile(isRegistered: false)
+        }
     }
     
     public func deleteAccount() {

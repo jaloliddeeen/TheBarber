@@ -1,0 +1,107 @@
+//
+//  AuthService.swift
+//  TheBarber
+//
+//  Created by Jaloliddin Esonboyev on 06/12/2026.
+//
+
+import Foundation
+import Supabase
+
+final class AuthService {
+    static let shared = AuthService()
+    private let client = SupabaseManager.shared.client
+    
+    private init() {}
+    
+    var currentUserId: UUID? {
+        client.auth.currentUser?.id
+    }
+    
+    func signUp(email: String, password: String, fullName: String, phone: String) async throws -> UserProfile {
+        let authResponse = try await client.auth.signUp(email: email, password: password)
+        let userId = authResponse.user.id
+        
+        struct ProfileInsert: Encodable {
+            let id: UUID
+            let full_name: String
+            let phone: String
+        }
+        
+        try await client
+            .from("profiles")
+            .insert(ProfileInsert(id: userId, full_name: fullName, phone: phone))
+            .execute()
+        
+        return UserProfile(id: userId, name: fullName, phone: phone, isRegistered: true)
+    }
+    
+    func signIn(email: String, password: String) async throws -> UserProfile {
+        try await client.auth.signIn(email: email, password: password)
+        return try await fetchCurrentProfile() ?? UserProfile(isRegistered: true)
+    }
+    
+    func fetchCurrentProfile() async throws -> UserProfile? {
+        guard let user = client.auth.currentUser else { return nil }
+        let profile: UserProfile = try await client
+            .from("profiles")
+            .select()
+            .eq("id", value: user.id)
+            .single()
+            .execute()
+            .value
+        return profile
+    }
+    
+    func updateProfile(fullName: String, phone: String, avatarData: Data?, removeAvatar: Bool) async throws -> UserProfile {
+        guard let userId = client.auth.currentUser?.id else {
+            throw NSError(domain: "Auth", code: 401, userInfo: [NSLocalizedDescriptionKey: "Not logged in."])
+        }
+        
+        let folder = userId.uuidString.lowercased()
+        let filePath = "\(folder)/avatar.jpg"
+        var finalAvatarURL: String? = nil
+        
+        if removeAvatar {
+            _ = try? await client.storage.from("avatars").remove(paths: [filePath])
+            finalAvatarURL = nil
+
+        } else if let avatarData, !avatarData.isEmpty {
+            let options = FileOptions(contentType: "image/jpeg", upsert: true)
+            try await client.storage
+                .from("avatars")
+                .upload(filePath, data: avatarData, options: options)
+            
+            finalAvatarURL = try client.storage
+                .from("avatars")
+                .getPublicURL(path: filePath)
+                .absoluteString
+        }
+        
+        struct ProfileUpdate: Encodable {
+            let full_name: String
+            let phone: String
+            let avatar_url: String?
+        }
+        
+        if removeAvatar || avatarData != nil {
+            try await client
+                .from("profiles")
+                .update(ProfileUpdate(full_name: fullName, phone: phone, avatar_url: finalAvatarURL))
+                .eq("id", value: userId)
+                .execute()
+        } else {
+            try await client
+                .from("profiles")
+                .update(["full_name": fullName, "phone": phone])
+                .eq("id", value: userId)
+                .execute()
+        }
+        
+        return try await fetchCurrentProfile() ?? UserProfile(id: userId, name: fullName, phone: phone, avatarURL: finalAvatarURL, isRegistered: true)
+    }
+    
+    func signOut() async throws {
+        try await client.auth.signOut()
+    }
+}

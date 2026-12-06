@@ -54,7 +54,7 @@ class BarberDetailViewModel: ObservableObject {
     
     func toggleSave(in savedManager: SavedBarbersManager) {
         withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) {
-            savedManager.toggleSave(barber)
+            savedManager.toggle(barber)
         }
     }
 }

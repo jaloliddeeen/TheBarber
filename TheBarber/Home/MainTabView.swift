@@ -52,6 +52,10 @@ struct MainTabView: View {
         .environmentObject(savedManager)
         .environmentObject(bookingsManager)
         .environmentObject(notificationsViewModel)
+        .task {
+            await savedManager.syncSavedBarbers()
+            await bookingsManager.syncBookings()
+        }
     }
 }
 

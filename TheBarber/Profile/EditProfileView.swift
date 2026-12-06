@@ -138,14 +138,14 @@ struct EditProfileView: View {
                 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Save") {
-                        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                            if viewModel.saveChanges() {
+                        Task {
+                            if await viewModel.saveChanges() {
                                 dismiss()
                             }
                         }
                     }
                     .bold()
-                    .disabled(!viewModel.isFormValid || !viewModel.hasChanges || viewModel.isProcessingImage)
+                    .disabled(!viewModel.isFormValid || !viewModel.hasChanges || viewModel.isProcessingImage || viewModel.isSaving)
                 }
             }
         }

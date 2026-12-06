@@ -53,14 +53,15 @@ struct BookingReviewView: View {
             .listSectionSpacing(.compact)
             
             PrimaryButton(title: "Confirm booking") {
-                viewModel.confirmBooking(
-                    bookingsManager: bookingsManager,
-                    notificationsViewModel: notificationsViewModel
-                ) {
-                    navPath.append(AppRoute.success)
+                Task {
+                    await viewModel.confirmBooking(
+                        bookingsManager: bookingsManager,
+                        notificationsViewModel: notificationsViewModel
+                    ) {
+                        navPath.append(AppRoute.success)
+                    }
                 }
-            }
-            
+            }            
             .padding(.horizontal, 20)
             .padding(.bottom, 16)
         }

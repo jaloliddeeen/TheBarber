@@ -6,6 +6,7 @@
 //
 
 import SwiftUI
+import Supabase
 
 @MainActor
 class BookingsViewModel: ObservableObject {
@@ -18,6 +19,10 @@ class BookingsViewModel: ObservableObject {
     
     @Published var selectedTab: BookingTab = .active
     @Published var selectedBooking: Booking?
+    @Published var isLoading = false
+    @Published var errorMessage: String?
+    
+    private let client = SupabaseManager.shared.client
     
     func selectBooking(_ booking: Booking) {
         selectedBooking = booking
@@ -27,12 +32,26 @@ class BookingsViewModel: ObservableObject {
         selectedBooking = nil
     }
     
-    func cancelBooking(_ booking: Booking, in manager: BookingsManager) {
-        withAnimation(.easeInOut(duration: 0.3)) {
-            manager.cancelBooking(booking)
-            if selectedBooking?.id == booking.id {
-                selectedBooking = nil
+    func cancelBooking(_ booking: Booking, in manager: BookingsManager) async {
+        errorMessage = nil
+        
+        do {
+            try await client
+                .from("bookings")
+                .update(["status": "cancelled"])
+                .eq("id", value: booking.id)
+                .execute()
+
+            await manager.cancelBooking(id: booking.id)
+
+            withAnimation(.easeInOut(duration: 0.3)) {
+                if selectedBooking?.id == booking.id {
+                    selectedBooking = nil
+                }
             }
+
+        } catch {
+            errorMessage = error.localizedDescription
         }
     }
 }

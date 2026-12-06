@@ -46,15 +46,37 @@ class BookingReviewViewModel: ObservableObject {
         "\(barber.price)"
     }
     
+    @Published var isSubmitting = false
+    @Published var errorMessage: String?
+
     func confirmBooking(
         bookingsManager: BookingsManager,
         notificationsViewModel: NotificationsViewModel,
-        onSuccess: () -> Void
-    ) {
-        bookingsManager.addBooking(barber: barber, date: selectedDate, time: selectedTime, paymentMethod: paymentMethod)
-        
-        notificationsViewModel.sendAppointmentNotification(shopName: barber.name, date: formattedDate, time: selectedTime, price: formattedPrice)
-        
-        onSuccess()
+        onSuccess: @escaping () -> Void
+    ) async {
+        isSubmitting = true
+        errorMessage = nil
+        defer { isSubmitting = false }
+
+        do {
+            try await bookingsManager.createBooking(
+                barber: barber,
+                date: selectedDate,
+                time: selectedTime,
+                paymentMethod: paymentMethod
+            )
+
+            notificationsViewModel.sendAppointmentNotification(
+                shopName: barber.name,
+                date: formattedDate,
+                time: selectedTime,
+                price: formattedPrice
+            )
+
+            onSuccess()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
+
 }
