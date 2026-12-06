@@ -21,9 +21,17 @@ public final class BarberApplicationVModel: ObservableObject {
     @Published public var additionalNotes: String = ""
     
     @Published public var showSuccessAlert: Bool = false
+    @Published public var showErrorAlert: Bool = false
+    @Published public private(set) var errorMessage: String = ""
     @Published public private(set) var isSubmitting: Bool = false
     
     public let availableSpecializations = BarberSpecialization.allCases
+    
+    private let service: BarberServiceProtocol
+    
+    init(service: BarberServiceProtocol = BarberService()) {
+        self.service = service
+    }
     
     public var isFormValid: Bool {
         let trimmedName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -48,7 +56,7 @@ public final class BarberApplicationVModel: ObservableObject {
     }
     
     public func submitApplication() {
-        guard isFormValid else { return }
+        guard isFormValid, !isSubmitting else { return }
         
         isSubmitting = true
         
@@ -62,7 +70,7 @@ public final class BarberApplicationVModel: ObservableObject {
             return clean.isEmpty ? nil : clean
         }()
         
-        _ = BarberApplication(
+        let application = BarberApplication(
             fullName: fullName.trimmingCharacters(in: .whitespacesAndNewlines),
             email: email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
             phoneNumber: phoneNumber.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -73,7 +81,15 @@ public final class BarberApplicationVModel: ObservableObject {
             additionalNotes: sanitizedNotes
         )
         
-        isSubmitting = false
-        showSuccessAlert = true
+        Task {
+            defer { isSubmitting = false }
+            do {
+                try await service.submitApplication(application)
+                showSuccessAlert = true
+            } catch {
+                errorMessage = "Could not submit application: \(error.localizedDescription)"
+                showErrorAlert = true
+            }
+        }
     }
 }

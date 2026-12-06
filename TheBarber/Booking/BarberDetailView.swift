@@ -83,27 +83,10 @@ struct BarberDetailHeaderView: View {
     
     var body: some View {
         HStack(spacing: 16) {
-            AsyncImage(url: URL(string: barber.imageURL)) { phase in
-                switch phase {
-                case .success(let image):
-                    image
-                        .resizable()
-                        .scaledToFill()
-                case .failure:
-                    Image(systemName: "scissors")
-                        .font(.title)
-                        .foregroundColor(.secondary)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(.systemGray5))
-                default:
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(.systemGray6))
-                }
-            }
-            .frame(height: 130)
-            .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            RemoteImageView(urlString: barber.imageURL)
+                .frame(height: 90)
+                .frame(width: 90)
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             
             VStack(alignment: .leading, spacing: 4) {
                 Text(barber.name)
@@ -189,7 +172,7 @@ struct PortfolioCarouselView: View {
                         Image(img)
                             .resizable()
                             .scaledToFill()
-                            .frame(width: 140, height: 100)
+                            .frame(width: 100, height: 80)
                             .clipShape(RoundedRectangle(cornerRadius: 12))
                     }
                 }

@@ -10,19 +10,25 @@ import Supabase
 
 protocol BarberServiceProtocol {
     func fetchBarbers() async throws -> [Barber]
+    func submitApplication(_ application: BarberApplication) async throws
 }
 
 final class BarberService: BarberServiceProtocol {
     private let client = SupabaseManager.shared.client
     
     func fetchBarbers() async throws -> [Barber] {
-        let barbers: [Barber] = try await client
+        try await client
             .from("barbers")
             .select()
             .order("rating", ascending: false)
             .execute()
             .value
-        
-        return barbers
+    }
+    
+    func submitApplication(_ application: BarberApplication) async throws {
+        try await client
+            .from("barber_applications")
+            .insert(application)
+            .execute()
     }
 }

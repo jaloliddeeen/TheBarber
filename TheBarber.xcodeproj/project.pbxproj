@@ -40,6 +40,7 @@
 		48A0ED6630C3FF4800E10D28 /* Supabase in Frameworks */ = {isa = PBXBuildFile; productRef = 48A0ED6530C3FF4800E10D28 /* Supabase */; };
 		48A0ED6A30C48AFF00E10D28 /* Barber.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6930C48AFF00E10D28 /* Barber.swift */; };
 		48A0ED6C30C48B4700E10D28 /* BarberService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6B30C48B4700E10D28 /* BarberService.swift */; };
+		48A0ED7030C5A48900E10D28 /* RemoteImageView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */; };
 		48D5F62630311CF00018502A /* BookingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F62530311CF00018502A /* BookingsView.swift */; };
 		48D5F62A3031ADA10018502A /* MapView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F6293031ADA10018502A /* MapView.swift */; };
 		48D5F62C3031B9880018502A /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 48D5F62B3031B9880018502A /* ProfileView.swift */; };
@@ -91,6 +92,7 @@
 		48A0ED6830C485BA00E10D28 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		48A0ED6930C48AFF00E10D28 /* Barber.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Barber.swift; sourceTree = "<group>"; };
 		48A0ED6B30C48B4700E10D28 /* BarberService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BarberService.swift; sourceTree = "<group>"; };
+		48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteImageView.swift; sourceTree = "<group>"; };
 		48D5F62530311CF00018502A /* BookingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookingsView.swift; sourceTree = "<group>"; };
 		48D5F6293031ADA10018502A /* MapView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MapView.swift; sourceTree = "<group>"; };
 		48D5F62B3031B9880018502A /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -248,6 +250,7 @@
 				485B368430939FAA00DA5E4D /* Booking */,
 				485B368230939F6700DA5E4D /* Profile */,
 				48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */,
+				48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */,
 				48A0ED6B30C48B4700E10D28 /* BarberService.swift */,
 				48FEDF8A302BC21C0017569D /* Assets.xcassets */,
 				48FEDF8C302BC21C0017569D /* Preview Content */,
@@ -367,6 +370,7 @@
 				48A0ED5B30B898CD00E10D28 /* PrimaryButton.swift in Sources */,
 				48A0ED2C30B4584100E10D28 /* RegisterViewModel.swift in Sources */,
 				48A0ED3A30B59A2000E10D28 /* MapBarberLocation.swift in Sources */,
+				48A0ED7030C5A48900E10D28 /* RemoteImageView.swift in Sources */,
 				48A0ED3030B4A9C000E10D28 /* LocalNotificationService.swift in Sources */,
 				48A0ED6330C3FDE600E10D28 /* SupabaseManager.swift in Sources */,
 				48FEDF9B302BDF0D0017569D /* BarberCardView.swift in Sources */,

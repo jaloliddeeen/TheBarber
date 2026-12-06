@@ -5,9 +5,16 @@
 //  Created by Jaloliddin Esonboyev on 25/11/2026.
 //
 
+//
+//  BarberApplication.swift
+//  TheBarber
+//
+//  Created by Jaloliddin Esonboyev on 30/10/2026.
+//
+
 import Foundation
 
-public enum BarberSpecialization: String, CaseIterable, Identifiable {
+public enum BarberSpecialization: String, CaseIterable, Identifiable, Codable {
     case allRound = "All-round Barber"
     case classic = "Classic Haircuts"
     case beardGrooming = "Beard Grooming"
@@ -17,7 +24,7 @@ public enum BarberSpecialization: String, CaseIterable, Identifiable {
     public var id: String { rawValue }
 }
 
-public struct BarberApplication: Identifiable, Equatable {
+public struct BarberApplication: Identifiable, Equatable, Codable {
     public let id: UUID
     public let fullName: String
     public let email: String
@@ -27,7 +34,18 @@ public struct BarberApplication: Identifiable, Equatable {
     public let specialization: BarberSpecialization
     public let instagramHandle: String?
     public let additionalNotes: String?
-    public let submittedAt: Date
+    
+    enum CodingKeys: String, CodingKey {
+        case id
+        case fullName = "full_name"
+        case email
+        case phoneNumber = "phone_number"
+        case workPlace = "work_place"
+        case yearsOfExperience = "years_of_experience"
+        case specialization
+        case instagramHandle = "instagram_handle"
+        case additionalNotes = "additional_notes"
+    }
     
     public init(
         id: UUID = UUID(),
@@ -38,8 +56,7 @@ public struct BarberApplication: Identifiable, Equatable {
         yearsOfExperience: Int,
         specialization: BarberSpecialization,
         instagramHandle: String? = nil,
-        additionalNotes: String? = nil,
-        submittedAt: Date = Date()
+        additionalNotes: String? = nil
     ) {
         self.id = id
         self.fullName = fullName
@@ -50,6 +67,5 @@ public struct BarberApplication: Identifiable, Equatable {
         self.specialization = specialization
         self.instagramHandle = instagramHandle
         self.additionalNotes = additionalNotes
-        self.submittedAt = submittedAt
     }
 }

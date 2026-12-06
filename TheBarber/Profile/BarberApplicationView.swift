@@ -102,6 +102,12 @@ struct BarberApplicationView: View {
         } message: {
             Text(viewModel.successAlertMessage)
         }
+        
+        .alert("Submission Failed", isPresented: $viewModel.showErrorAlert) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(viewModel.errorMessage)
+        }
     }
 }
 
