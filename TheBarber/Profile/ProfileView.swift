@@ -60,6 +60,10 @@ struct ProfileView: View {
                                         .scaledToFill()
                                         .frame(width: 64, height: 64)
                                         .clipShape(Circle())
+                                } else if let avatarURL = viewModel.userProfile.avatarURL, !avatarURL.isEmpty {
+                                    RemoteImageView(urlString: avatarURL)
+                                        .frame(width: 64, height: 64)
+                                        .clipShape(Circle())
                                 } else {
                                     ZStack {
                                         Circle()
@@ -71,6 +75,7 @@ struct ProfileView: View {
                                     }
                                 }
                             }
+
                             
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(viewModel.userProfile.name)

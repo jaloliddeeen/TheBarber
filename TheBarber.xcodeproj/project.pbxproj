@@ -247,10 +247,10 @@
 			isa = PBXGroup;
 			children = (
 				48A0ED6830C485BA00E10D28 /* Info.plist */,
-				48A0ED6030BB21EE00E10D28 /* Views */,
 				485B368330939F8400DA5E4D /* Home */,
 				485B368430939FAA00DA5E4D /* Booking */,
 				485B368230939F6700DA5E4D /* Profile */,
+				48A0ED6030BB21EE00E10D28 /* Views */,
 				48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */,
 				48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */,
 				48A0ED6B30C48B4700E10D28 /* BarberService.swift */,

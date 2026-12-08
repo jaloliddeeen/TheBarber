@@ -77,7 +77,7 @@ struct AboutProjectView: View {
                 }
             }
             
-            Section("Legal") {
+            Section {
                 ForEach(AppInfo.legalDocuments) { doc in
                     NavigationLink {
                         LegalDocumentView(title: doc.title, content: doc.content)
@@ -85,17 +85,15 @@ struct AboutProjectView: View {
                         Label(doc.title, systemImage: doc.iconName)
                 }
                 }
-            }
-            
-            Section {
-                VStack(alignment: .center, spacing: 4) {
-                    Text(AppInfo.copyright)
-                        .multilineTextAlignment(.center)
-                }
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
+            } header: {
+                Text("Legal")
+            } footer: {
+                Text(AppInfo.copyright)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
             }
         }
         .listStyle(.insetGrouped)
