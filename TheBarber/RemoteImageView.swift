@@ -1,88 +1,207 @@
 //
-//  RemoteImageView.swift
-//  TheBarber
+//  RemoteImageView.swift
+//  TheBarber
 //
-//  Created by Jaloliddin Esonboyev on 06/12/2026.
+//  Created by Jaloliddin Esonboyev on 06/12/2026.
 //
 
+import Foundation
 import SwiftUI
-import Combine
+import UIKit
 import Supabase
 
 private final class ImageMemoryCache {
     static let shared = NSCache<NSString, UIImage>()
 }
 
+private enum RemoteImageSession {
+    static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.default
+
+        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        configuration.httpMaximumConnectionsPerHost = 4
+        configuration.waitsForConnectivity = true
+
+        configuration.urlCache = URLCache(
+            memoryCapacity: 20 * 1024 * 1024,
+            diskCapacity: 100 * 1024 * 1024,
+            diskPath: "TheBarberImageCache"
+        )
+
+        return URLSession(configuration: configuration)
+    }()
+}
+
+private enum ImageLoadError: LocalizedError {
+    case invalidResponse
+    case badStatusCode(Int)
+    case invalidImageData
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidResponse:
+            return "The server returned an invalid response."
+
+        case .badStatusCode(let statusCode):
+            return "The image server returned HTTP status \(statusCode)."
+
+        case .invalidImageData:
+            return "The downloaded file is not a valid image."
+        }
+    }
+}
+
+private func resolvedPublicURL(from storedURL: String) -> URL? {
+    let cleanURL = storedURL.trimmingCharacters(
+        in: .whitespacesAndNewlines
+    )
+
+    do {
+        if let range = cleanURL.range(of: "/barber-images/") {
+            let filePath = String(cleanURL[range.upperBound...])
+
+            return try SupabaseManager.shared.client.storage
+                .from("barber-images")
+                .getPublicURL(path: filePath)
+        }
+
+        if let range = cleanURL.range(of: "/avatars/") {
+            let filePath = String(cleanURL[range.upperBound...])
+
+            return try SupabaseManager.shared.client.storage
+                .from("avatars")
+                .getPublicURL(path: filePath)
+        }
+    } catch {
+        print("Could not create public image URL:", error.localizedDescription)
+        return nil
+    }
+
+    return URL(string: cleanURL)
+}
+
 @MainActor
 private final class RemoteImageLoader: ObservableObject {
     @Published var image: UIImage?
     @Published var didFail = false
-    
+
     private var currentURL: String?
-    private var isLoading = false
-    
-    func load(urlString: String) {
-        let clean = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard clean != currentURL || (image == nil && !isLoading) else { return }
-        currentURL = clean
-        
-        if let cached = ImageMemoryCache.shared.object(forKey: clean as NSString) {
-            self.image = cached
-            self.didFail = false
+
+    func load(urlString: String) async {
+        let cleanURL = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        guard cleanURL != currentURL || image == nil else {
             return
         }
-        
-        guard clean.hasPrefix("http") else { return }
-        
-        isLoading = true
+
+        currentURL = cleanURL
+        image = nil
         didFail = false
-        
-        Task {
-            defer { self.isLoading = false }
+
+        guard let publicURL = resolvedPublicURL(from: cleanURL) else {
+            didFail = true
+            return
+        }
+
+        let cacheKey = publicURL.absoluteString
+
+        if let cachedImage = ImageMemoryCache.shared.object(
+            forKey: cacheKey as NSString
+        ) {
+            image = cachedImage
+            return
+        }
+
+        do {
+            let downloadedImage = try await downloadImage(from: publicURL)
+
+            guard !Task.isCancelled, currentURL == cleanURL else {
+                return
+            }
+
+            ImageMemoryCache.shared.setObject(
+                downloadedImage,
+                forKey: cacheKey as NSString
+            )
+
+            image = downloadedImage
+        } catch is CancellationError {
+        } catch {
+            guard currentURL == cleanURL else {
+                return
+            }
+
+            didFail = true
+            print(
+                "Image download failed for:",
+                publicURL.absoluteString,
+                "|",
+                error.localizedDescription
+            )
+        }
+    }
+
+    private func downloadImage(from url: URL) async throws -> UIImage {
+        let request = URLRequest(
+            url: url,
+            cachePolicy: .returnCacheDataElseLoad,
+            timeoutInterval: 30
+        )
+
+        var lastError: Error?
+
+        for attempt in 0..<2 {
             do {
-                let data: Data
-                
-                if let range = clean.range(of: "/barber-images/") {
-                    let filePath = String(clean[range.upperBound...])
-                    data = try await SupabaseManager.shared.client.storage
-                        .from("barber-images")
-                        .download(path: filePath)
-                } else if let range = clean.range(of: "/avatars/") {
-                    let filePath = String(clean[range.upperBound...])
-                    data = try await SupabaseManager.shared.client.storage
-                        .from("avatars")
-                        .download(path: filePath)
-                } else if let url = URL(string: clean) {
-                    let (fetched, _) = try await URLSession.shared.data(from: url)
-                    data = fetched
-                } else {
-                    self.didFail = true
-                    return
+                let (data, response) = try await RemoteImageSession.shared.data(
+                    for: request
+                )
+
+                guard let httpResponse = response as? HTTPURLResponse else {
+                    throw ImageLoadError.invalidResponse
                 }
-                
-                if let downloaded = UIImage(data: data) {
-                    ImageMemoryCache.shared.setObject(downloaded, forKey: clean as NSString)
-                    self.image = downloaded
-                } else {
-                    print("❌ Downloaded data is not a valid image for \(clean)")
-                    self.didFail = true
+
+                guard (200...299).contains(httpResponse.statusCode) else {
+                    let serverMessage = String(data: data, encoding: .utf8)
+                        ?? "The server returned non-text data."
+
+                    print(
+                        "Supabase image error:",
+                        httpResponse.statusCode,
+                        serverMessage
+                    )
+
+                    throw ImageLoadError.badStatusCode(httpResponse.statusCode)
                 }
+
+                guard let downloadedImage = UIImage(data: data) else {
+                    throw ImageLoadError.invalidImageData
+                }
+
+                return downloadedImage
+            } catch is CancellationError {
+                throw CancellationError()
             } catch {
-                print("❌ Supabase Storage download failed for \(clean):", error)
-                self.didFail = true
+                lastError = error
+
+                if attempt == 0 {
+                    try await Task.sleep(nanoseconds: 350_000_000)
+                }
             }
         }
+
+        throw lastError ?? ImageLoadError.invalidResponse
     }
 }
 
 struct RemoteImageView: View {
     let urlString: String
+
     @StateObject private var loader = RemoteImageLoader()
-    
+
     private var cleanURLString: String {
         urlString.trimmingCharacters(in: .whitespacesAndNewlines)
     }
-    
+
     var body: some View {
         Group {
             if cleanURLString.hasPrefix("http") {
@@ -90,29 +209,29 @@ struct RemoteImageView: View {
                     Image(uiImage: image)
                         .resizable()
                         .scaledToFill()
+
                 } else if loader.didFail {
                     Image(systemName: "scissors")
                         .font(.title)
                         .foregroundColor(.secondary)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .background(Color(.systemGray5))
+
                 } else {
-                    ProgressView()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .background(Color(.systemGray6))
+                    Color(.systemGray6)
                 }
             } else {
-                // Local Asset fallback (for #Preview or local asset names)
                 Image(cleanURLString)
                     .resizable()
                     .scaledToFill()
             }
         }
-        .onAppear {
-            loader.load(urlString: cleanURLString)
-        }
-        .onChange(of: cleanURLString) { _, newValue in
-            loader.load(urlString: newValue)
+        .task(id: cleanURLString) {
+            guard cleanURLString.hasPrefix("http") else {
+                return
+            }
+
+            await loader.load(urlString: cleanURLString)
         }
     }
 }
