@@ -36,29 +36,26 @@ struct HomeView: View {
                     .bold()
                     .padding(.horizontal)
                 
-                if viewModel.isLoading && viewModel.barbers.isEmpty {
-                        ProgressView("Loading barbers...")
-                            .padding(.top, 60)
-                    } else if let error = viewModel.errorMessage {
-                        EmptyStateView(
-                            title: "Couldn't Load Barbers",
-                            systemImage: "wifi.exclamationmark",
-                            description: error,
-                            actionTitle: "Retry"
-                        ) {
-                            Task { await viewModel.loadBarbers() }
-                        }
-                    } else if viewModel.filteredBarbers.isEmpty {
-                    } else {
-                        BarberGridView(barbers: viewModel.filteredBarbers)
+                if let error = viewModel.errorMessage, viewModel.barbers.isEmpty {
+                    EmptyStateView(
+                        title: "Couldn't Load Barbers",
+                        systemImage: "wifi.exclamationmark",
+                        description: error,
+                        actionTitle: "Retry"
+                    ) {
+                        Task { await viewModel.loadBarbers() }
                     }
+                } else {
+                    BarberGridView(barbers: viewModel.filteredBarbers)
                 }
-                .task {
-                    await viewModel.loadBarbers()
-                }
-                .refreshable {
-                    await viewModel.loadBarbers()
-                }
+            }
+                
+            .task {
+                await viewModel.loadBarbers()
+            }
+            .refreshable {
+                await viewModel.loadBarbers()
+            }
             .padding(.vertical)
         }
         .toolbar {

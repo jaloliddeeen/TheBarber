@@ -18,8 +18,12 @@ final class HomeViewModel: ObservableObject {
     
     private let service: BarberServiceProtocol
     
+    private let cacheKey = "cachedBarbers.v1"
+    
     init(service: BarberServiceProtocol = BarberService()) {
         self.service = service
+        
+        loadCachedBarbers()
     }
     
     func loadBarbers() async {
@@ -28,13 +32,42 @@ final class HomeViewModel: ObservableObject {
         isLoading = true
         errorMessage = nil
         
+        defer {
+            isLoading = false
+        }
+        
         do {
-            barbers = try await service.fetchBarbers()
+            let fetchedBarbers = try await service.fetchBarbers()
+
+            barbers = fetchedBarbers
+
+            saveBarbersToCache(fetchedBarbers)
         } catch {
             errorMessage = error.localizedDescription
         }
         
-        isLoading = false
+    }
+    
+    private func loadCachedBarbers() {
+        guard let cachedData = UserDefaults.standard.data(forKey: cacheKey) else {
+            return
+        }
+
+        do {
+            barbers = try JSONDecoder().decode([Barber].self, from: cachedData)
+        } catch {
+            UserDefaults.standard.removeObject(forKey: cacheKey)
+        }
+    }
+
+    private func saveBarbersToCache(_ barbers: [Barber]) {
+        do {
+            let data = try JSONEncoder().encode(barbers)
+
+            UserDefaults.standard.set(data, forKey: cacheKey)
+        } catch {
+            print("Failed to cache barbers:", error.localizedDescription)
+        }
     }
         
     var filteredBarbers: [Barber] {
