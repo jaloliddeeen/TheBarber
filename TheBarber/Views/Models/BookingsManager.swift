@@ -56,6 +56,7 @@ final class BookingsManager: ObservableObject {
             self.bookings = rows.map { row in
                 let date = inputFmt.date(from: row.booking_date) ?? Date()
                 return Booking(
+                    id: row.id,
                     month: monthFmt.string(from: date),
                     day: dayFmt.string(from: date),
                     time: row.time_slot,
@@ -107,17 +108,13 @@ final class BookingsManager: ObservableObject {
         await syncBookings()
     }
     
-    func cancelBooking(id: UUID) async {
-        do {
-            try await client
-                .from("bookings")
-                .update(["status": "cancelled"])
-                .eq("id", value: id)
-                .execute()
-            
-            await syncBookings()
-        } catch {
-            print("❌ Cancel booking failed:", error)
-        }
+    func cancelBooking(id: UUID) async throws {
+        try await client
+            .from("bookings")
+            .update(["status": "cancelled"])
+            .eq("id", value: id)
+            .execute()
+
+        await syncBookings()
     }
 }

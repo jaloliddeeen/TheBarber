@@ -32,24 +32,28 @@ class BookingsViewModel: ObservableObject {
         selectedBooking = nil
     }
     
-    func cancelBooking(_ booking: Booking, in manager: BookingsManager) async {
-        errorMessage = nil
-        
-        do {
-            try await client
-                .from("bookings")
-                .update(["status": "cancelled"])
-                .eq("id", value: booking.id)
-                .execute()
+    func cancelBooking(
+        _ booking: Booking,
+        in manager: BookingsManager
+    ) async {
+        guard !isLoading else {
+            return
+        }
 
-            await manager.cancelBooking(id: booking.id)
+        isLoading = true
+        errorMessage = nil
+
+        defer {
+            isLoading = false
+        }
+
+        do {
+            try await manager.cancelBooking(id: booking.id)
 
             withAnimation(.easeInOut(duration: 0.3)) {
-                if selectedBooking?.id == booking.id {
-                    selectedBooking = nil
-                }
+                selectedBooking = nil
+                selectedTab = .inactive
             }
-
         } catch {
             errorMessage = error.localizedDescription
         }

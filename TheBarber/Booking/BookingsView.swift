@@ -37,7 +37,15 @@ struct BookingsView: View {
                                 }
                             }
                         case .inactive:
-                            EmptyStateView.noInactiveBookings
+                            if bookingsManager.inactiveBookings.isEmpty {
+                                EmptyStateView.noInactiveBookings
+                            } else {
+                                ForEach(bookingsManager.inactiveBookings) { booking in
+                                    BookingCardView(booking: booking) {
+                                        viewModel.selectedBooking = booking
+                                    }
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal)
@@ -54,6 +62,9 @@ struct BookingsView: View {
                 }
                 .presentationDetents([.fraction(0.65), .large])
                 .presentationDragIndicator(.visible)
+            }
+            .task {
+                await bookingsManager.syncBookings()
             }
         }
     }
