@@ -6,58 +6,90 @@
 //
 
 import SwiftUI
-import Combine
 
 @MainActor
 public final class ProfileViewModel: ObservableObject {
-    
-    @Published public private(set) var userProfile: UserProfile = UserProfile()
-    
-    @Published public var showEditProfile: Bool = false
-    @Published public var showRegisterSheet: Bool = false
-    @Published public var showLogoutConfirmation: Bool = false
-    @Published public var showDeleteAccountConfirmation: Bool = false
-    
-    private let keyRegistration = "hasCompletedRegistration"
-    private let keyName = "userName"
-    private let keyPhone = "userPhone"
-    private let keyAvatar = "userAvatarData"
-    
+    @Published public private(set) var userProfile = UserProfile()
+
+    @Published public var showEditProfile = false
+    @Published public var showRegisterSheet = false
+    @Published public var showLogoutConfirmation = false
+    @Published public var showDeleteAccountConfirmation = false
+
     private let userDefaults: UserDefaults
-    
+    private let profileCacheKey = "cachedUserProfile.v1"
+
     public init(userDefaults: UserDefaults = .standard) {
         self.userDefaults = userDefaults
+
+        loadCachedProfile()
         loadProfile()
     }
-    
-    
+
     func loadProfile() {
         Task {
             do {
                 if let cloudProfile = try await AuthService.shared.fetchCurrentProfile() {
-                    self.userProfile = cloudProfile
+                    userProfile = cloudProfile
+                    saveProfileToCache(cloudProfile)
                 } else {
-                    self.userProfile = UserProfile(isRegistered: false)
+                    clearCachedProfile()
+                    userProfile = UserProfile(isRegistered: false)
                 }
             } catch {
-                print("❌ Failed to load profile:", error)
+                // Keep cached data visible if the network request fails.
+                print("Failed to load profile:", error.localizedDescription)
             }
         }
     }
-    
+
     func logout() {
         Task {
-            try? await AuthService.shared.signOut()
-            self.userProfile = UserProfile(isRegistered: false)
+            do {
+                try await AuthService.shared.signOut()
+            } catch {
+                print("Failed to sign out:", error.localizedDescription)
+            }
+
+            clearCachedProfile()
+            userProfile = UserProfile(isRegistered: false)
         }
     }
-    
-    public func deleteAccount() {
-        userDefaults.removeObject(forKey: keyRegistration)
-        userDefaults.removeObject(forKey: keyName)
-        userDefaults.removeObject(forKey: keyPhone)
-        userDefaults.removeObject(forKey: keyAvatar)
-        
-        loadProfile()
+
+    private func loadCachedProfile() {
+        guard let currentUserId = AuthService.shared.currentUserId else {
+            return
+        }
+
+        guard let data = userDefaults.data(forKey: profileCacheKey) else {
+            return
+        }
+
+        guard let cachedProfile = try? JSONDecoder().decode(
+            UserProfile.self,
+            from: data
+        ) else {
+            clearCachedProfile()
+            return
+        }
+
+        guard cachedProfile.id == currentUserId else {
+            clearCachedProfile()
+            return
+        }
+
+        userProfile = cachedProfile
+    }
+
+    private func saveProfileToCache(_ profile: UserProfile) {
+        guard let data = try? JSONEncoder().encode(profile) else {
+            return
+        }
+
+        userDefaults.set(data, forKey: profileCacheKey)
+    }
+
+    private func clearCachedProfile() {
+        userDefaults.removeObject(forKey: profileCacheKey)
     }
 }

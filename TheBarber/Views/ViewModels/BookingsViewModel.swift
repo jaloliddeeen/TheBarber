@@ -58,4 +58,33 @@ class BookingsViewModel: ObservableObject {
             errorMessage = error.localizedDescription
         }
     }
+    
+    func removeBooking(
+        _ booking: Booking,
+        in manager: BookingsManager
+    ) async -> Bool {
+        guard !isLoading else {
+            return false
+        }
+
+        isLoading = true
+        errorMessage = nil
+
+        defer {
+            isLoading = false
+        }
+
+        do {
+            try await manager.removeBooking(id: booking.id)
+
+            withAnimation(.easeInOut(duration: 0.3)) {
+                selectedBooking = nil
+            }
+
+            return true
+        } catch {
+            errorMessage = error.localizedDescription
+            return false
+        }
+    }
 }

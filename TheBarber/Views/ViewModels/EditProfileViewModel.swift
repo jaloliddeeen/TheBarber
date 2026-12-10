@@ -52,6 +52,9 @@ public final class EditProfileViewModel: ObservableObject {
     
     @Published public private(set) var avatarImage: UIImage? = nil
     @Published public private(set) var avatarData: Data? = nil
+    @Published public private(set) var avatarURL: String? = nil
+
+    
     @Published public private(set) var isProcessingImage: Bool = false
     @Published public var errorMessage: String? = nil
     
@@ -67,10 +70,11 @@ public final class EditProfileViewModel: ObservableObject {
     public var hasChanges: Bool {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         return trimmedName != initialProfile.name ||
-               trimmedPhone != initialProfile.phone ||
-               avatarData != initialProfile.avatarData
+            trimmedPhone != initialProfile.phone ||
+            avatarData != nil ||
+            didRemoveAvatar
     }
     
     public init(currentProfile: UserProfile, userDefaults: UserDefaults = .standard) {
@@ -80,6 +84,7 @@ public final class EditProfileViewModel: ObservableObject {
         self.name = currentProfile.name
         self.phone = currentProfile.phone
         self.avatarData = currentProfile.avatarData
+        self.avatarURL = currentProfile.avatarURL
         
         if let data = currentProfile.avatarData, let uiImage = UIImage(data: data) {
             self.avatarImage = uiImage
@@ -97,6 +102,8 @@ public final class EditProfileViewModel: ObservableObject {
                 withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                     self.avatarImage = uiImage
                     self.avatarData = compressedData
+                    self.didRemoveAvatar = false
+                    self.avatarURL = nil
                 }
             } else {
                 self.errorMessage = "Could not load the selected image."
@@ -109,9 +116,11 @@ public final class EditProfileViewModel: ObservableObject {
     }
     
     public func removeAvatar() {
-        self.avatarImage = nil
-        self.avatarData = nil
-        self.selectedPhotoItem = nil
+        avatarImage = nil
+        avatarData = nil
+        avatarURL = nil
+        selectedPhotoItem = nil
+        didRemoveAvatar = true
     }
     
     public func saveChanges() async -> Bool {

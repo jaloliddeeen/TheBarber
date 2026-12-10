@@ -148,12 +148,6 @@ struct ProfileView: View {
                                 .foregroundColor(.red)
                         }
                         
-                        Button(role: .destructive) {
-                            viewModel.showDeleteAccountConfirmation = true
-                        } label: {
-                            Label("Delete account", systemImage: "trash")
-                                .foregroundColor(.gray)
-                        }
                     }
                 }
             }
@@ -189,16 +183,7 @@ struct ProfileView: View {
                 }
                 Button("Cancel", role: .cancel) {}
             }
-            .confirmationDialog(
-                "Are you sure you want to delete your account? All appointment history will be permanently lost.",
-                isPresented: $viewModel.showDeleteAccountConfirmation,
-                titleVisibility: .visible
-            ) {
-                Button("Delete Account", role: .destructive) {
-                    viewModel.deleteAccount()
-                }
-                Button("Cancel", role: .cancel) {}
-            }
+            
         }
     }
 }

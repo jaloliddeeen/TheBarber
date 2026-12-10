@@ -117,4 +117,31 @@ final class BookingsManager: ObservableObject {
 
         await syncBookings()
     }
+    
+    func removeBooking(id: UUID) async throws {
+        struct DeletedBooking: Decodable {
+            let id: UUID
+        }
+
+        let deletedRows: [DeletedBooking] = try await client
+            .from("bookings")
+            .delete()
+            .eq("id", value: id)
+            .select("id")
+            .execute()
+            .value
+
+        guard deletedRows.contains(where: { $0.id == id }) else {
+            throw NSError(
+                domain: "Bookings",
+                code: 404,
+                userInfo: [
+                    NSLocalizedDescriptionKey:
+                        "Booking could not be removed. Please try again."
+                ]
+            )
+        }
+
+        await syncBookings()
+    }
 }

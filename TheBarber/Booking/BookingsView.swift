@@ -55,11 +55,21 @@ struct BookingsView: View {
             .background(Color(.systemGroupedBackground))
             .navigationTitle("My bookings")
             .sheet(item: $viewModel.selectedBooking) { booking in
-                BookingDetailSheet(booking: booking) {
-                    Task {
-                        await viewModel.cancelBooking(booking, in: bookingsManager)
+                BookingDetailSheet(
+                    booking: booking,
+                    onCancel: {
+                        await viewModel.cancelBooking(
+                            booking,
+                            in: bookingsManager
+                        )
+                    },
+                    onRemove: {
+                        await viewModel.removeBooking(
+                            booking,
+                            in: bookingsManager
+                        )
                     }
-                }
+                )
                 .presentationDetents([.fraction(0.65), .large])
                 .presentationDragIndicator(.visible)
             }
@@ -73,6 +83,10 @@ struct BookingsView: View {
 struct BookingCardView: View {
     let booking: Booking
     let onTap: () -> Void
+    
+    private var isCancelled: Bool {
+        booking.status.lowercased() == "cancelled"
+    }
     
     var body: some View {
         Button(action: onTap) {
@@ -104,8 +118,12 @@ struct BookingCardView: View {
                             .fontWeight(.semibold)
                             .padding(.horizontal, 8)
                             .padding(.vertical, 3)
-                            .background(Color.green.opacity(0.12))
-                            .foregroundColor(.green)
+                            .background(
+                                isCancelled
+                                    ? Color.red.opacity(0.12)
+                                    : Color.green.opacity(0.12)
+                            )
+                            .foregroundColor(isCancelled ? .red : .green)
                             .clipShape(Capsule())
                     }
                     
@@ -134,10 +152,17 @@ struct BookingCardView: View {
 
 struct BookingDetailSheet: View {
     let booking: Booking
-    var onCancel: () -> Void
-    @Environment(\.dismiss) var dismiss
+    let onCancel: () async -> Void
+    let onRemove: () async -> Bool
+
+    @Environment(\.dismiss) private var dismiss
     @State private var showCancelAlert = false
-    
+    @State private var showRemoveAlert = false
+
+    private var isCancelled: Bool {
+        booking.status.lowercased() == "cancelled"
+    }
+
     var body: some View {
         NavigationStack {
             VStack(spacing: 24) {
@@ -149,30 +174,53 @@ struct BookingDetailSheet: View {
                             navPath: .constant(NavigationPath())
                         )
                     } label: {
-                        DetailRowView(title: "Barber / Shop Name", icon: "building.2", value: booking.shopName, showChevron: true)
+                        DetailRowView(
+                            title: "Barber / Shop Name",
+                            icon: "building.2",
+                            value: booking.shopName,
+                            showChevron: true
+                        )
                     }
                     .buttonStyle(.plain)
-                    
+
                     Divider()
-                    
-                    DetailRowView(title: "Price", icon: "banknote", value: booking.price)
-                    
+
+                    DetailRowView(
+                        title: "Price",
+                        icon: "banknote",
+                        value: booking.price
+                    )
+
                     Divider()
-                    
-                    DetailRowView(title: "Payment Method", icon: "creditcard", value: booking.paymentMethod)
-                    
+
+                    DetailRowView(
+                        title: "Payment Method",
+                        icon: "creditcard",
+                        value: booking.paymentMethod
+                    )
+
                     Divider()
-                    
-                    DetailRowView(title: "Phone Number", icon: "phone", value: booking.phoneNumber)
+
+                    DetailRowView(
+                        title: "Phone Number",
+                        icon: "phone",
+                        value: booking.phoneNumber
+                    )
                 }
                 .padding()
                 .background(Color(.secondarySystemBackground))
                 .clipShape(RoundedRectangle(cornerRadius: 12))
-                
+
                 Spacer()
-                
-                CancelButton(title: "Cancel booking") {
-                    showCancelAlert = true
+
+                if isCancelled {
+                    CancelButton(title: "Remove old booking") {
+                        showRemoveAlert = true
+                    }
+                } else {
+                    CancelButton(title: "Cancel booking") {
+                        showCancelAlert = true
+                    }
                 }
             }
             .padding()
@@ -180,22 +228,45 @@ struct BookingDetailSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: { dismiss() }) {
+                    Button {
+                        dismiss()
+                    } label: {
                         Image(systemName: "xmark")
                             .font(.body.bold())
                             .foregroundColor(.secondary)
                     }
                 }
-                
             }
             .alert("Cancel booking?", isPresented: $showCancelAlert) {
                 Button("Cancel booking", role: .destructive) {
-                    onCancel()
-                    dismiss()
+                    Task {
+                        await onCancel()
+                        dismiss()
+                    }
                 }
+
                 Button("Keep booking", role: .cancel) { }
             } message: {
-                Text("Are you sure you want to cancel your booking with \(booking.shopName)?")
+                Text(
+                    "Are you sure you want to cancel your booking with \(booking.shopName)?"
+                )
+            }
+            .alert("Remove old booking?", isPresented: $showRemoveAlert) {
+                Button("Remove booking", role: .destructive) {
+                    Task {
+                        let wasRemoved = await onRemove()
+
+                        if wasRemoved {
+                            dismiss()
+                        }
+                    }
+                }
+
+                Button("Keep booking", role: .cancel) { }
+            } message: {
+                Text(
+                    "This permanently removes the cancelled booking from your booking history."
+                )
             }
         }
     }

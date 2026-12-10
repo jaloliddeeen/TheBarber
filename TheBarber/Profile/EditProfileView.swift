@@ -35,6 +35,13 @@ struct EditProfileView: View {
                                         .scaledToFill()
                                         .frame(width: 88, height: 88)
                                         .clipShape(Circle())
+
+                                } else if let avatarURL = viewModel.avatarURL,
+                                          !avatarURL.isEmpty {
+                                    RemoteImageView(urlString: avatarURL)
+                                        .frame(width: 88, height: 88)
+                                        .clipShape(Circle())
+
                                 } else {
                                     ZStack {
                                         Circle()
@@ -72,7 +79,9 @@ struct EditProfileView: View {
                             }
                             .buttonStyle(.plain)
                             
-                            if viewModel.avatarImage != nil || viewModel.avatarData != nil {
+                            if viewModel.avatarImage != nil ||
+                                viewModel.avatarData != nil ||
+                                viewModel.avatarURL != nil {
                                 Button(role: .destructive) {
                                     withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
                                         viewModel.removeAvatar()
