@@ -29,28 +29,25 @@ struct EditProfileView: View {
                         Spacer()
                         VStack(spacing: 8) {
                             ZStack(alignment: .bottomTrailing) {
-                                if let avatarImage = viewModel.avatarImage {
-                                    Image(uiImage: avatarImage)
-                                        .resizable()
-                                        .scaledToFill()
-                                        .frame(width: 88, height: 88)
-                                        .clipShape(Circle())
-
-                                } else if let avatarURL = viewModel.avatarURL,
-                                          !avatarURL.isEmpty {
-                                    RemoteImageView(urlString: avatarURL)
-                                        .frame(width: 88, height: 88)
-                                        .clipShape(Circle())
-
-                                } else {
-                                    ZStack {
-                                        Circle()
-                                            .fill(Color(.systemGray5))
-                                            .frame(width: 88, height: 88)
-                                        
-                                        Image(systemName: "person.fill")
-                                            .font(.system(size: 38))
-                                            .foregroundColor(.secondary)
+                                Group {
+                                    if let image = viewModel.avatarImage {
+                                        Image(uiImage: image)
+                                            .resizable()
+                                            .scaledToFill()
+                                    } else if let url = viewModel.avatarURL, !url.isEmpty {
+                                        RemoteImageView(urlString: url)
+                                    } else {
+                                        Image(systemName: "person.crop.circle.fill")
+                                            .resizable()
+                                            .foregroundColor(.gray)
+                                    }
+                                }
+                                .frame(width: 96, height: 96)
+                                .clipShape(Circle())
+                                .overlay {
+                                    if viewModel.isProcessingImage {
+                                        ProgressView()
+                                            .tint(.white)
                                     }
                                 }
                                 
@@ -65,17 +62,32 @@ struct EditProfileView: View {
                                 }
                             }
                             .overlay {
-                                PhotosPicker(selection: $viewModel.selectedPhotoItem, matching: .images) {
+                                PhotosPicker(
+                                    selection: $viewModel.selectedPhotoItem,
+                                    matching: .images,
+                                    preferredItemEncoding: .compatible
+                                ) {
                                     Color.clear
                                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                                         .contentShape(Circle())
                                 }
                             }
                             
-                            PhotosPicker(selection: $viewModel.selectedPhotoItem, matching: .images) {
-                                Text("Edit Photo")
-                                    .font(.subheadline)
-                                    .foregroundColor(.blue)
+                            PhotosPicker(
+                                selection: $viewModel.selectedPhotoItem,
+                                matching: .images,
+                                preferredItemEncoding: .compatible
+                            ) {
+                                Text(viewModel.avatarImage == nil && viewModel.avatarURL == nil
+                                     ? "Add photo"
+                                     : "Edit photo")
+                            }
+                            .onChange(of: viewModel.selectedPhotoItem) { _, newItem in
+                                guard let newItem else { return }
+
+                                Task {
+                                    await viewModel.loadAvatar(from: newItem)
+                                }
                             }
                             .buttonStyle(.plain)
                             

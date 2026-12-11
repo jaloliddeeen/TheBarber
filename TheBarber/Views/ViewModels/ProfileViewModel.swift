@@ -57,10 +57,6 @@ public final class ProfileViewModel: ObservableObject {
     }
 
     private func loadCachedProfile() {
-        guard let currentUserId = AuthService.shared.currentUserId else {
-            return
-        }
-
         guard let data = userDefaults.data(forKey: profileCacheKey) else {
             return
         }
@@ -73,8 +69,7 @@ public final class ProfileViewModel: ObservableObject {
             return
         }
 
-        guard cachedProfile.id == currentUserId else {
-            clearCachedProfile()
+        guard cachedProfile.isRegistered else {
             return
         }
 
@@ -92,4 +87,10 @@ public final class ProfileViewModel: ObservableObject {
     private func clearCachedProfile() {
         userDefaults.removeObject(forKey: profileCacheKey)
     }
+    
+    func applyUpdatedProfile(_ profile: UserProfile) {
+        userProfile = profile
+        saveProfileToCache(profile)
+    }
+    
 }

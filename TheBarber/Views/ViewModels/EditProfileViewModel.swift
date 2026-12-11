@@ -7,67 +7,66 @@
 
 import SwiftUI
 import PhotosUI
-import Combine
+import UIKit
 
 @MainActor
-public final class EditProfileViewModel: ObservableObject {
-    
-    public let maxNameLength: Int = 30
-    public let maxPhoneLength: Int = 16
-    public let minPhoneLength: Int = 9
-    
-    private let keyRegistration = "hasCompletedRegistration"
-    private let keyName = "userName"
-    private let keyPhone = "userPhone"
-    private let keyAvatar = "userAvatarData"
-    
-    private let userDefaults: UserDefaults
+final class EditProfileViewModel: ObservableObject {
+    let maxNameLength = 30
+    let maxPhoneLength = 16
+    let minPhoneLength = 9
+
     private let initialProfile: UserProfile
-    
-    @Published public var name: String = "" {
+
+    @Published var name: String {
         didSet {
             if name.count > maxNameLength {
                 name = String(name.prefix(maxNameLength))
             }
         }
     }
-    
-    @Published public var phone: String = "" {
+
+    @Published var phone: String {
         didSet {
             if phone.count > maxPhoneLength {
                 phone = String(phone.prefix(maxPhoneLength))
             }
         }
     }
-    
-    @Published public var selectedPhotoItem: PhotosPickerItem? = nil {
-        didSet {
-            if let selectedPhotoItem {
-                Task {
-                    await loadAvatar(from: selectedPhotoItem)
-                }
-            }
+
+    @Published var selectedPhotoItem: PhotosPickerItem?
+
+    @Published private(set) var avatarImage: UIImage?
+    @Published private(set) var avatarData: Data?
+    @Published private(set) var avatarURL: String?
+
+    @Published private(set) var isProcessingImage = false
+    @Published private(set) var isSaving = false
+    @Published private(set) var didRemoveAvatar = false
+    @Published private(set) var savedProfile: UserProfile?
+
+    @Published var errorMessage: String?
+
+    init(currentProfile: UserProfile) {
+        initialProfile = currentProfile
+        name = currentProfile.name
+        phone = currentProfile.phone
+        avatarURL = currentProfile.avatarURL
+
+        if let data = currentProfile.avatarData {
+            avatarData = data
+            avatarImage = UIImage(data: data)
         }
     }
-    
-    @Published public private(set) var avatarImage: UIImage? = nil
-    @Published public private(set) var avatarData: Data? = nil
-    @Published public private(set) var avatarURL: String? = nil
 
-    
-    @Published public private(set) var isProcessingImage: Bool = false
-    @Published public var errorMessage: String? = nil
-    
-    @Published public private(set) var isSaving = false
-    @Published public private(set) var didRemoveAvatar = false
-    
-    public var isFormValid: Bool {
+    var isFormValid: Bool {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
-        return !trimmedName.isEmpty && (trimmedPhone.isEmpty || trimmedPhone.count >= minPhoneLength)
+
+        return !trimmedName.isEmpty &&
+            (trimmedPhone.isEmpty || trimmedPhone.count >= minPhoneLength)
     }
-    
-    public var hasChanges: Bool {
+
+    var hasChanges: Bool {
         let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
         let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
 
@@ -76,69 +75,72 @@ public final class EditProfileViewModel: ObservableObject {
             avatarData != nil ||
             didRemoveAvatar
     }
-    
-    public init(currentProfile: UserProfile, userDefaults: UserDefaults = .standard) {
-        self.initialProfile = currentProfile
-        self.userDefaults = userDefaults
-        
-        self.name = currentProfile.name
-        self.phone = currentProfile.phone
-        self.avatarData = currentProfile.avatarData
-        self.avatarURL = currentProfile.avatarURL
-        
-        if let data = currentProfile.avatarData, let uiImage = UIImage(data: data) {
-            self.avatarImage = uiImage
-        }
-    }
-    
-    public func loadAvatar(from item: PhotosPickerItem) async {
+
+    func loadAvatar(from item: PhotosPickerItem) async {
         isProcessingImage = true
         errorMessage = nil
-        
+        defer { isProcessingImage = false }
+
         do {
-            if let data = try await item.loadTransferable(type: Data.self),
-               let uiImage = UIImage(data: data) {
-                let compressedData = uiImage.jpegData(compressionQuality: 0.8)
-                withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                    self.avatarImage = uiImage
-                    self.avatarData = compressedData
-                    self.didRemoveAvatar = false
-                    self.avatarURL = nil
-                }
-            } else {
-                self.errorMessage = "Could not load the selected image."
+            guard let originalData = try await item.loadTransferable(type: Data.self),
+                  let originalImage = UIImage(data: originalData) else {
+                errorMessage = "Could not read the selected photo."
+                return
             }
+
+            // Show the selected image immediately.
+            avatarImage = originalImage
+            avatarURL = nil
+            didRemoveAvatar = false
+            await Task.yield()
+
+            // Resize before upload: faster upload and less memory.
+            let maxDimension: CGFloat = 1_024
+            let longestSide = max(originalImage.size.width, originalImage.size.height)
+            let scale = min(1, maxDimension / longestSide)
+            let targetSize = CGSize(
+                width: originalImage.size.width * scale,
+                height: originalImage.size.height * scale
+            )
+
+            let renderer = UIGraphicsImageRenderer(size: targetSize)
+            let resizedImage = renderer.image { _ in
+                originalImage.draw(
+                    in: CGRect(origin: .zero, size: targetSize)
+                )
+            }
+
+            avatarData = resizedImage.jpegData(compressionQuality: 0.82)
         } catch {
-            self.errorMessage = "Failed to process photo: \(error.localizedDescription)"
+            errorMessage = "Could not load photo: \(error.localizedDescription)"
         }
-        
-        isProcessingImage = false
     }
-    
-    public func removeAvatar() {
+
+    func removeAvatar() {
         avatarImage = nil
         avatarData = nil
         avatarURL = nil
         selectedPhotoItem = nil
         didRemoveAvatar = true
     }
-    
-    public func saveChanges() async -> Bool {
+
+    func saveChanges() async -> Bool {
         guard isFormValid, !isSaving else { return false }
+
         isSaving = true
         errorMessage = nil
         defer { isSaving = false }
-        
-        let trimmedName = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let trimmedPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
-        
+
         do {
-            _ = try await AuthService.shared.updateProfile(
-                fullName: trimmedName,
-                phone: trimmedPhone,
+            let updatedProfile = try await AuthService.shared.updateProfile(
+                fullName: name.trimmingCharacters(in: .whitespacesAndNewlines),
+                phone: phone.trimmingCharacters(in: .whitespacesAndNewlines),
                 avatarData: avatarData,
                 removeAvatar: didRemoveAvatar
             )
+
+            savedProfile = updatedProfile
+            avatarURL = updatedProfile.avatarURL
             return true
         } catch {
             errorMessage = "Could not save profile: \(error.localizedDescription)"

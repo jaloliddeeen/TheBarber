@@ -67,7 +67,11 @@ final class AuthService {
             finalAvatarURL = nil
 
         } else if let avatarData, !avatarData.isEmpty {
-            let options = FileOptions(contentType: "image/jpeg", upsert: true)
+            let options = FileOptions(
+                cacheControl: "3600",
+                contentType: "image/jpeg",
+                upsert: true
+            )
             try await client.storage
                 .from("avatars")
                 .upload(filePath, data: avatarData, options: options)
@@ -104,4 +108,30 @@ final class AuthService {
     func signOut() async throws {
         try await client.auth.signOut()
     }
+    
+    private struct DeleteAccountResponse: Decodable {
+        let success: Bool
+    }
+
+    func deleteCurrentAccount() async throws {
+        let response: DeleteAccountResponse = try await client.functions.invoke(
+            "delete-my-account",
+            options: FunctionInvokeOptions(method: .delete)
+        )
+
+        guard response.success else {
+            throw NSError(
+                domain: "Auth",
+                code: 500,
+                userInfo: [
+                    NSLocalizedDescriptionKey:
+                        "Could not permanently delete the account."
+                ]
+            )
+        }
+
+        try? await client.auth.signOut()
+    }
 }
+
+
