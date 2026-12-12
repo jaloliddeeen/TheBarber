@@ -88,14 +88,12 @@ final class EditProfileViewModel: ObservableObject {
                 return
             }
 
-            // Show the selected image immediately.
             avatarImage = originalImage
             avatarURL = nil
             didRemoveAvatar = false
             await Task.yield()
 
-            // Resize before upload: faster upload and less memory.
-            let maxDimension: CGFloat = 1_024
+            let maxDimension: CGFloat = 400
             let longestSide = max(originalImage.size.width, originalImage.size.height)
             let scale = min(1, maxDimension / longestSide)
             let targetSize = CGSize(
@@ -110,7 +108,8 @@ final class EditProfileViewModel: ObservableObject {
                 )
             }
 
-            avatarData = resizedImage.jpegData(compressionQuality: 0.82)
+            avatarData = resizedImage.jpegData(compressionQuality: 0.72)
+
         } catch {
             errorMessage = "Could not load photo: \(error.localizedDescription)"
         }

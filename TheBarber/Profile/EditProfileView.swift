@@ -12,13 +12,18 @@ struct EditProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @StateObject private var viewModel: EditProfileViewModel
     @FocusState private var focusedField: Field?
+    let onSaved: (UserProfile) -> Void
     
     enum Field {
         case name, phone
     }
     
-    init(currentProfile: UserProfile) {
+    init(
+        currentProfile: UserProfile,
+        onSaved: @escaping (UserProfile) -> Void
+    ) {
         _viewModel = StateObject(wrappedValue: EditProfileViewModel(currentProfile: currentProfile))
+        self.onSaved = onSaved
     }
     
     var body: some View {
@@ -28,84 +33,7 @@ struct EditProfileView: View {
                     HStack {
                         Spacer()
                         VStack(spacing: 8) {
-                            ZStack(alignment: .bottomTrailing) {
-                                Group {
-                                    if let image = viewModel.avatarImage {
-                                        Image(uiImage: image)
-                                            .resizable()
-                                            .scaledToFill()
-                                    } else if let url = viewModel.avatarURL, !url.isEmpty {
-                                        RemoteImageView(urlString: url)
-                                    } else {
-                                        Image(systemName: "person.crop.circle.fill")
-                                            .resizable()
-                                            .foregroundColor(.gray)
-                                    }
-                                }
-                                .frame(width: 96, height: 96)
-                                .clipShape(Circle())
-                                .overlay {
-                                    if viewModel.isProcessingImage {
-                                        ProgressView()
-                                            .tint(.white)
-                                    }
-                                }
-                                
-                                ZStack {
-                                    Circle()
-                                        .fill(Color.blue)
-                                        .frame(width: 28, height: 28)
-                                    
-                                    Image(systemName: "camera.fill")
-                                        .font(.caption2.bold())
-                                        .foregroundColor(.white)
-                                }
-                            }
-                            .overlay {
-                                PhotosPicker(
-                                    selection: $viewModel.selectedPhotoItem,
-                                    matching: .images,
-                                    preferredItemEncoding: .compatible
-                                ) {
-                                    Color.clear
-                                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                        .contentShape(Circle())
-                                }
-                            }
-                            
-                            PhotosPicker(
-                                selection: $viewModel.selectedPhotoItem,
-                                matching: .images,
-                                preferredItemEncoding: .compatible
-                            ) {
-                                Text(viewModel.avatarImage == nil && viewModel.avatarURL == nil
-                                     ? "Add photo"
-                                     : "Edit photo")
-                            }
-                            .onChange(of: viewModel.selectedPhotoItem) { _, newItem in
-                                guard let newItem else { return }
-
-                                Task {
-                                    await viewModel.loadAvatar(from: newItem)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                            
-                            if viewModel.avatarImage != nil ||
-                                viewModel.avatarData != nil ||
-                                viewModel.avatarURL != nil {
-                                Button(role: .destructive) {
-                                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
-                                        viewModel.removeAvatar()
-                                    }
-                                } label: {
-                                    Text("Remove Photo")
-                                        .font(.subheadline)
-                                        .foregroundColor(.red)
-                                }
-                                .buttonStyle(.plain)
-                                .padding(.top, 2)
-                            }
+                            avatarSection
                         }
                         Spacer()
                     }
@@ -159,8 +87,10 @@ struct EditProfileView: View {
                 
                 ToolbarItem(placement: .topBarTrailing) {
                     Button("Save") {
-                        Task {
-                            if await viewModel.saveChanges() {
+                        Task { @MainActor in
+                            if await viewModel.saveChanges(),
+                               let updatedProfile = viewModel.savedProfile {
+                                onSaved(updatedProfile)
                                 dismiss()
                             }
                         }
@@ -171,8 +101,99 @@ struct EditProfileView: View {
             }
         }
     }
+    
+    @MainActor
+    private var avatarSection: some View {
+        let currentAvatarImage = viewModel.avatarImage
+        let currentAvatarURL = viewModel.avatarURL
+        let hasExistingPhoto = currentAvatarImage != nil ||
+            viewModel.avatarData != nil ||
+            currentAvatarURL != nil
+        
+        return Group {
+            ZStack(alignment: .bottomTrailing) {
+                Group {
+                    if let image = currentAvatarImage {
+                        Image(uiImage: image)
+                            .resizable()
+                            .scaledToFill()
+                    } else if let url = currentAvatarURL, !url.isEmpty {
+                        RemoteImageView(urlString: url)
+                    } else {
+                        Image(systemName: "person.crop.circle.fill")
+                            .resizable()
+                            .foregroundColor(.gray)
+                    }
+                }
+                .frame(width: 96, height: 96)
+                .clipShape(Circle())
+                .overlay {
+                    if viewModel.isProcessingImage {
+                        ProgressView()
+                            .tint(.white)
+                    }
+                }
+                
+                ZStack {
+                    Circle()
+                        .fill(Color.blue)
+                        .frame(width: 28, height: 28)
+                    
+                    Image(systemName: "camera.fill")
+                        .font(.caption2.bold())
+                        .foregroundColor(.white)
+                }
+            }
+            .overlay {
+                PhotosPicker(
+                    selection: $viewModel.selectedPhotoItem,
+                    matching: .images,
+                    preferredItemEncoding: .compatible
+                ) {
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(Circle())
+                }
+            }
+            
+            PhotosPicker(
+                selection: $viewModel.selectedPhotoItem,
+                matching: .images,
+                preferredItemEncoding: .compatible
+            ) {
+                Text(currentAvatarImage == nil && currentAvatarURL == nil
+                     ? "Add photo"
+                     : "Edit photo")
+            }
+            .onChange(of: viewModel.selectedPhotoItem) { _, newItem in
+                guard let newItem else { return }
+                
+                Task { @MainActor in
+                    await viewModel.loadAvatar(from: newItem)
+                }
+            }
+            .buttonStyle(.plain)
+            
+            if hasExistingPhoto {
+                Button(role: .destructive) {
+                    withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
+                        viewModel.removeAvatar()
+                    }
+                } label: {
+                    Text("Remove Photo")
+                        .font(.subheadline)
+                        .foregroundColor(.red)
+                }
+                .buttonStyle(.plain)
+                .padding(.top, 2)
+            }
+        }
+    }
 }
 
 #Preview {
-    EditProfileView(currentProfile: UserProfile(name: "John Doe", phone: "+48123456789", isRegistered: true))
+    EditProfileView(
+        currentProfile: UserProfile(name: "John Doe", phone: "+48123456789", isRegistered: true),
+        onSaved: { _ in }
+    )
 }

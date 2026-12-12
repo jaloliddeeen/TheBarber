@@ -61,17 +61,21 @@ struct ProfileView: View {
                                         .frame(width: 64, height: 64)
                                         .clipShape(Circle())
                                 } else if let avatarURL = viewModel.userProfile.avatarURL, !avatarURL.isEmpty {
-                                    RemoteImageView(urlString: avatarURL)
-                                        .frame(width: 64, height: 64)
-                                        .clipShape(Circle())
+                                    RemoteImageView(
+                                        urlString: avatarURL,
+                                        reloadTrigger: viewModel.avatarVersion
+                                    )
+                                    .frame(width: 64, height: 64)
+                                    .clipShape(Circle())
+
                                 } else {
                                     ZStack {
                                         Circle()
-                                            .fill(Color(.systemGray6))
+                                            .fill(Color.blue.opacity(0.12))
                                             .frame(width: 64, height: 64)
                                         Image(systemName: "person.fill")
                                             .font(.title2)
-                                            .foregroundStyle(.secondary)
+                                            .foregroundStyle(.blue)
                                     }
                                 }
                             }
@@ -166,7 +170,9 @@ struct ProfileView: View {
             .sheet(isPresented: $viewModel.showEditProfile, onDismiss: {
                 viewModel.loadProfile()
             }) {
-                EditProfileView(currentProfile: viewModel.userProfile)
+                EditProfileView(currentProfile: viewModel.userProfile) { updatedProfile in
+                    viewModel.applyUpdatedProfile(updatedProfile)
+                }
             }
             .sheet(isPresented: $viewModel.showRegisterSheet, onDismiss: {
                 viewModel.loadProfile()

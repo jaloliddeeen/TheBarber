@@ -12,13 +12,17 @@ import Supabase
 
 private final class ImageMemoryCache {
     static let shared = NSCache<NSString, UIImage>()
+
+    static func removeImage(forKey key: String) {
+        shared.removeObject(forKey: key as NSString)
+    }
 }
 
 private enum RemoteImageSession {
     static let shared: URLSession = {
         let configuration = URLSessionConfiguration.default
 
-        configuration.requestCachePolicy = .returnCacheDataElseLoad
+        configuration.requestCachePolicy = .useProtocolCachePolicy
         configuration.httpMaximumConnectionsPerHost = 4
         configuration.waitsForConnectivity = true
 
@@ -87,25 +91,27 @@ private final class RemoteImageLoader: ObservableObject {
 
     private var currentURL: String?
 
-    func load(urlString: String) async {
+    func load(urlString: String, forceReload: Bool = false) async {
         let cleanURL = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        guard cleanURL != currentURL || image == nil else {
+        guard cleanURL != currentURL || image == nil || forceReload else {
             return
         }
 
         currentURL = cleanURL
-        image = nil
         didFail = false
 
         guard let publicURL = resolvedPublicURL(from: cleanURL) else {
+            image = nil
             didFail = true
             return
         }
 
         let cacheKey = publicURL.absoluteString
 
-        if let cachedImage = ImageMemoryCache.shared.object(
+        if forceReload {
+            ImageMemoryCache.removeImage(forKey: cacheKey)
+        } else if let cachedImage = ImageMemoryCache.shared.object(
             forKey: cacheKey as NSString
         ) {
             image = cachedImage
@@ -113,7 +119,10 @@ private final class RemoteImageLoader: ObservableObject {
         }
 
         do {
-            let downloadedImage = try await downloadImage(from: publicURL)
+            let downloadedImage = try await downloadImage(
+                from: publicURL,
+                forceReload: forceReload
+            )
 
             guard !Task.isCancelled, currentURL == cleanURL else {
                 return
@@ -131,6 +140,7 @@ private final class RemoteImageLoader: ObservableObject {
                 return
             }
 
+            image = nil
             didFail = true
             print(
                 "Image download failed for:",
@@ -141,10 +151,10 @@ private final class RemoteImageLoader: ObservableObject {
         }
     }
 
-    private func downloadImage(from url: URL) async throws -> UIImage {
+    private func downloadImage(from url: URL, forceReload: Bool) async throws -> UIImage {
         let request = URLRequest(
             url: url,
-            cachePolicy: .returnCacheDataElseLoad,
+            cachePolicy: forceReload ? .reloadIgnoringLocalCacheData : .useProtocolCachePolicy,
             timeoutInterval: 30
         )
 
@@ -159,6 +169,11 @@ private final class RemoteImageLoader: ObservableObject {
                 guard let httpResponse = response as? HTTPURLResponse else {
                     throw ImageLoadError.invalidResponse
                 }
+
+                let cfCache = httpResponse.value(forHTTPHeaderField: "CF-Cache-Status") ?? "none"
+                let age = httpResponse.value(forHTTPHeaderField: "Age") ?? "none"
+                print("🌐 Avatar response -> bytes: \(data.count), CF-Cache-Status: \(cfCache), Age: \(age)")
+
 
                 guard (200...299).contains(httpResponse.statusCode) else {
                     let serverMessage = String(data: data, encoding: .utf8)
@@ -195,11 +210,17 @@ private final class RemoteImageLoader: ObservableObject {
 
 struct RemoteImageView: View {
     let urlString: String
+    var reloadTrigger: UUID? = nil
 
     @StateObject private var loader = RemoteImageLoader()
 
     private var cleanURLString: String {
         urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private struct LoadKey: Equatable {
+        let url: String
+        let trigger: UUID?
     }
 
     var body: some View {
@@ -226,12 +247,16 @@ struct RemoteImageView: View {
                     .scaledToFill()
             }
         }
-        .task(id: cleanURLString) {
+        .task(id: LoadKey(url: cleanURLString, trigger: reloadTrigger)) {
             guard cleanURLString.hasPrefix("http") else {
                 return
             }
 
-            await loader.load(urlString: cleanURLString)
+            await loader.load(
+                urlString: cleanURLString,
+                forceReload: reloadTrigger != nil
+            )
         }
     }
 }
+

@@ -10,6 +10,7 @@ import SwiftUI
 @MainActor
 public final class ProfileViewModel: ObservableObject {
     @Published public private(set) var userProfile = UserProfile()
+    @Published public var avatarVersion = UUID()
 
     @Published public var showEditProfile = false
     @Published public var showRegisterSheet = false
@@ -30,6 +31,7 @@ public final class ProfileViewModel: ObservableObject {
         Task {
             do {
                 if let cloudProfile = try await AuthService.shared.fetchCurrentProfile() {
+                    print("☁️ fetchCurrentProfile -> name: \(cloudProfile.name), avatarURL: \(cloudProfile.avatarURL ?? "nil")")
                     userProfile = cloudProfile
                     saveProfileToCache(cloudProfile)
                 } else {
@@ -37,7 +39,6 @@ public final class ProfileViewModel: ObservableObject {
                     userProfile = UserProfile(isRegistered: false)
                 }
             } catch {
-                // Keep cached data visible if the network request fails.
                 print("Failed to load profile:", error.localizedDescription)
             }
         }
@@ -89,7 +90,10 @@ public final class ProfileViewModel: ObservableObject {
     }
     
     func applyUpdatedProfile(_ profile: UserProfile) {
+        let avatarBytes = profile.avatarData?.count ?? 0
+        print("✅ applyUpdatedProfile -> name: \(profile.name), avatarURL: \(profile.avatarURL ?? "nil"), avatarDataBytes: \(avatarBytes)")
         userProfile = profile
+        avatarVersion = UUID()
         saveProfileToCache(profile)
     }
     
