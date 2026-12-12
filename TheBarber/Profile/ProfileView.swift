@@ -167,13 +167,12 @@ struct ProfileView: View {
                     }
                 }
             }
-            .sheet(isPresented: $viewModel.showEditProfile, onDismiss: {
-                viewModel.loadProfile()
-            }) {
+            .sheet(isPresented: $viewModel.showEditProfile) {
                 EditProfileView(currentProfile: viewModel.userProfile) { updatedProfile in
                     viewModel.applyUpdatedProfile(updatedProfile)
                 }
             }
+
             .sheet(isPresented: $viewModel.showRegisterSheet, onDismiss: {
                 viewModel.loadProfile()
             }) {

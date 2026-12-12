@@ -225,6 +225,17 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		48A0ED7330CDA95700E10D28 /* Services */ = {
+			isa = PBXGroup;
+			children = (
+				48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */,
+				48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */,
+				48A0ED6B30C48B4700E10D28 /* BarberService.swift */,
+				48A0ED7130C5B75E00E10D28 /* AuthService.swift */,
+			);
+			path = Services;
+			sourceTree = "<group>";
+		};
 		48FEDF7A302BC21A0017569D = {
 			isa = PBXGroup;
 			children = (
@@ -251,10 +262,7 @@
 				485B368430939FAA00DA5E4D /* Booking */,
 				485B368230939F6700DA5E4D /* Profile */,
 				48A0ED6030BB21EE00E10D28 /* Views */,
-				48A0ED6230C3FDE600E10D28 /* SupabaseManager.swift */,
-				48A0ED6F30C5A48900E10D28 /* RemoteImageView.swift */,
-				48A0ED6B30C48B4700E10D28 /* BarberService.swift */,
-				48A0ED7130C5B75E00E10D28 /* AuthService.swift */,
+				48A0ED7330CDA95700E10D28 /* Services */,
 				48FEDF8A302BC21C0017569D /* Assets.xcassets */,
 				48FEDF8C302BC21C0017569D /* Preview Content */,
 			);

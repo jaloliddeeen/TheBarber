@@ -94,7 +94,19 @@ final class AuthService {
                 .from("avatars")
                 .getPublicURL(path: filePath)
                 .absoluteString
+
+            Task {
+                if let existingFiles = try? await client.storage.from("avatars").list(path: folder) {
+                    let stalePaths = existingFiles
+                        .filter { $0.name != uniqueFileName }
+                        .map { "\(folder)/\($0.name)" }
+                    if !stalePaths.isEmpty {
+                        _ = try? await client.storage.from("avatars").remove(paths: stalePaths)
+                    }
+                }
+            }
         }
+
 
         struct ProfileUpdate: Encodable {
             let full_name: String

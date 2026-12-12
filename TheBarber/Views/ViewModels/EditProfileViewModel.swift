@@ -82,38 +82,55 @@ final class EditProfileViewModel: ObservableObject {
         defer { isProcessingImage = false }
 
         do {
-            guard let originalData = try await item.loadTransferable(type: Data.self),
-                  let originalImage = UIImage(data: originalData) else {
+            guard let originalData = try await item.loadTransferable(type: Data.self) else {
                 errorMessage = "Could not read the selected photo."
                 return
             }
 
-            avatarImage = originalImage
-            avatarURL = nil
-            didRemoveAvatar = false
-            await Task.yield()
+            let maxDimension: CGFloat = 360
+            let processedResult: (preview: UIImage, jpegData: Data?)? = await Task.detached(
+                priority: .userInitiated
+            ) {
+                guard let originalImage = UIImage(data: originalData) else {
+                    return nil
+                }
 
-            let maxDimension: CGFloat = 400
-            let longestSide = max(originalImage.size.width, originalImage.size.height)
-            let scale = min(1, maxDimension / longestSide)
-            let targetSize = CGSize(
-                width: originalImage.size.width * scale,
-                height: originalImage.size.height * scale
-            )
-
-            let renderer = UIGraphicsImageRenderer(size: targetSize)
-            let resizedImage = renderer.image { _ in
-                originalImage.draw(
-                    in: CGRect(origin: .zero, size: targetSize)
+                let longestSide = max(originalImage.size.width, originalImage.size.height)
+                let scale = min(1, maxDimension / longestSide)
+                let targetSize = CGSize(
+                    width: originalImage.size.width * scale,
+                    height: originalImage.size.height * scale
                 )
+
+                let format = UIGraphicsImageRendererFormat()
+                format.scale = 1
+                format.opaque = true
+
+                let renderer = UIGraphicsImageRenderer(size: targetSize, format: format)
+                let resizedImage = renderer.image { _ in
+                    originalImage.draw(
+                        in: CGRect(origin: .zero, size: targetSize)
+                    )
+                }
+
+                let jpegData = resizedImage.jpegData(compressionQuality: 0.7)
+                return (resizedImage, jpegData)
+            }.value
+
+            guard let processedResult else {
+                errorMessage = "Could not read the selected photo."
+                return
             }
 
-            avatarData = resizedImage.jpegData(compressionQuality: 0.72)
-
+            avatarImage = processedResult.preview
+            avatarURL = nil
+            didRemoveAvatar = false
+            avatarData = processedResult.jpegData
         } catch {
             errorMessage = "Could not load photo: \(error.localizedDescription)"
         }
     }
+
 
     func removeAvatar() {
         avatarImage = nil
