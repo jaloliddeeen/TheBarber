@@ -17,9 +17,9 @@ struct BookingReviewView: View {
     @EnvironmentObject var notificationsViewModel: NotificationsViewModel
 
     @State private var showCreateProfilePrompt = false
-    @State private var showRegisterSheet = false
-    @State private var presentRegisterAfterPrompt = false
-
+    @State private var shouldNavigateToProfileAfterAlert = false
+    private let profileTabIndex = 3
+    
     init(
         barber: Barber,
         selectedDate: Date,
@@ -102,7 +102,8 @@ struct BookingReviewView: View {
             isPresented: $showCreateProfilePrompt
         ) {
             Button("Create Profile") {
-                presentRegisterAfterPrompt = true
+                shouldNavigateToProfileAfterAlert = true
+
             }
 
             Button("Not now", role: .cancel) { }
@@ -111,16 +112,27 @@ struct BookingReviewView: View {
                 "In order to book an appointment, you need to create a profile."
             )
         }
-        .sheet(isPresented: $showRegisterSheet) {
-            RegisterView()
-        }
-        .onChange(of: showCreateProfilePrompt) { _, isShowingPrompt in
-            guard !isShowingPrompt, presentRegisterAfterPrompt else {
+        .onChange(of: showCreateProfilePrompt) { _, isShowing in
+            guard !isShowing, shouldNavigateToProfileAfterAlert else {
                 return
             }
 
-            presentRegisterAfterPrompt = false
-            showRegisterSheet = true
+            shouldNavigateToProfileAfterAlert = false
+
+            var tabTransaction = Transaction()
+            tabTransaction.disablesAnimations = true
+            withTransaction(tabTransaction) {
+                selectedTab = profileTabIndex
+            }
+
+            Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(350))
+                var pathTransaction = Transaction()
+                pathTransaction.disablesAnimations = true
+                withTransaction(pathTransaction) {
+                    navPath = NavigationPath()
+                }
+            }
         }
     }
 }
