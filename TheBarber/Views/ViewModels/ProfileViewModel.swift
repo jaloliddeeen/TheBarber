@@ -16,6 +16,9 @@ public final class ProfileViewModel: ObservableObject {
     @Published public var showRegisterSheet = false
     @Published public var showLogoutConfirmation = false
     @Published public var showDeleteAccountConfirmation = false
+    
+    @Published public private(set) var isDeletingAccount = false
+    @Published public var deleteAccountError: String?
 
     private let userDefaults: UserDefaults
     private let profileCacheKey = "cachedUserProfile.v1"
@@ -97,4 +100,22 @@ public final class ProfileViewModel: ObservableObject {
         saveProfileToCache(profile)
     }
     
+    func deleteAccount() {
+        guard !isDeletingAccount else { return }
+
+        isDeletingAccount = true
+        deleteAccountError = nil
+
+        Task {
+            defer { isDeletingAccount = false }
+
+            do {
+                try await AuthService.shared.deleteCurrentAccount()
+                clearCachedProfile()
+                userProfile = UserProfile(isRegistered: false)
+            } catch {
+                deleteAccountError = "Could not delete account: \(error.localizedDescription)"
+            }
+        }
+    }
 }

@@ -142,7 +142,7 @@ struct ProfileView: View {
                         }
                     }
                 }
-                
+                                
                 if viewModel.userProfile.isRegistered {
                     Section {
                         Button(role: .destructive) {
@@ -151,7 +151,20 @@ struct ProfileView: View {
                             Label("Log out", systemImage: "rectangle.portrait.and.arrow.right")
                                 .foregroundColor(.red)
                         }
-                        
+
+                        Button(role: .destructive) {
+                            viewModel.showDeleteAccountConfirmation = true
+                        } label: {
+                            HStack {
+                                Label("Delete account", systemImage: "trash")
+                                    .foregroundColor(.red)
+                                Spacer()
+                                if viewModel.isDeletingAccount {
+                                    ProgressView()
+                                }
+                            }
+                        }
+                        .disabled(viewModel.isDeletingAccount)
                     }
                 }
             }
@@ -178,6 +191,7 @@ struct ProfileView: View {
             }) {
                 RegisterView()
             }
+            
             .confirmationDialog(
                 "Are you sure you want to log out?",
                 isPresented: $viewModel.showLogoutConfirmation,
@@ -189,6 +203,35 @@ struct ProfileView: View {
                 Button("Cancel", role: .cancel) {}
             }
             
+            .confirmationDialog(
+                "Permanently delete your account?",
+                isPresented: $viewModel.showDeleteAccountConfirmation,
+                titleVisibility: .visible
+            ) {
+                Button("Delete Account", role: .destructive) {
+                    viewModel.deleteAccount()
+                }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your profile and avatar will be permanently removed. This action cannot be undone.")
+            }
+            
+            .alert(
+                "Deletion failed",
+                isPresented: Binding(
+                    get: { viewModel.deleteAccountError != nil },
+                    set: { isPresented in
+                        if !isPresented {
+                            viewModel.deleteAccountError = nil
+                        }
+                    }
+                )
+            ) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(viewModel.deleteAccountError ?? "")
+            }
+
         }
     }
 }
