@@ -74,7 +74,7 @@ struct ProfileView: View {
                                             .fill(Color.blue.opacity(0.12))
                                             .frame(width: 64, height: 64)
                                         Image(systemName: "person.fill")
-                                            .font(.title2)
+                                            .font(.title)
                                             .foregroundStyle(.blue)
                                     }
                                 }
@@ -157,7 +157,7 @@ struct ProfileView: View {
                         } label: {
                             HStack {
                                 Label("Delete account", systemImage: "trash")
-                                    .foregroundColor(.red)
+                                    .foregroundColor(.gray)
                                 Spacer()
                                 if viewModel.isDeletingAccount {
                                     ProgressView()
@@ -215,6 +215,7 @@ struct ProfileView: View {
             } message: {
                 Text("Your profile and avatar will be permanently removed. This action cannot be undone.")
             }
+            
             
             .alert(
                 "Deletion failed",

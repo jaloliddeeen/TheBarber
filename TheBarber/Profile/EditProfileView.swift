@@ -122,7 +122,7 @@ struct EditProfileView: View {
                     } else {
                         Image(systemName: "person.crop.circle.fill")
                             .resizable()
-                            .foregroundColor(.gray)
+                            .foregroundColor(Color.blue.opacity(0.7))
                     }
                 }
                 .frame(width: 96, height: 96)

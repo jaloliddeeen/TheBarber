@@ -175,9 +175,10 @@ final class AuthService {
 
     func deleteCurrentAccount() async throws {
         let response: DeleteAccountResponse = try await client.functions.invoke(
-            "delete-my-account",
+            "clever-handler",
             options: FunctionInvokeOptions(method: .delete)
         )
+
 
         guard response.success else {
             throw NSError(
