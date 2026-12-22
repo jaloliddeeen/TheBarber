@@ -193,10 +193,15 @@ struct DatePickerSection: View {
                 .font(.title2)
                 .bold()
             
-            DatePicker("Select date", selection: $selectedDate, displayedComponents: [.date])
-                .datePickerStyle(.graphical)
-                .background(Color(.secondarySystemGroupedBackground))
-                .clipShape(RoundedRectangle(cornerRadius: 16))
+            DatePicker(
+                "Select date",
+                selection: $selectedDate,
+                in: Calendar.current.startOfDay(for: Date())...,
+                displayedComponents: [.date]
+            )
+            .datePickerStyle(.graphical)
+            .background(Color(.secondarySystemGroupedBackground))
+            .clipShape(RoundedRectangle(cornerRadius: 16))
         }
     }
 }
