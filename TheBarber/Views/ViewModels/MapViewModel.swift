@@ -77,14 +77,14 @@ class MapViewModel: ObservableObject {
         }
     }
     
-    func recenterMap() {
-        withAnimation {
-            position = .region(MKCoordinateRegion(
-                center: Self.warsawCenter,
-                span: Self.defaultSpan
-            ))
-        }
-    }
+//    func recenterMap() {
+//        withAnimation {
+//            position = .region(MKCoordinateRegion(
+//                center: Self.warsawCenter,
+//                span: Self.defaultSpan
+//            ))
+//        }
+//    }
     
     func selectBarber(_ barber: Barber) {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {

@@ -34,15 +34,6 @@ struct MapView: View {
             .navigationTitle("Barbers")
             .navigationBarTitleDisplayMode(.inline)
             .searchable(text: $viewModel.searchText, prompt: "Search barbers")
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button(action: {
-                        viewModel.recenterMap()
-                    }) {
-                        Image(systemName: "location.circle")
-                    }
-                }
-            }
             
             .sheet(item: $viewModel.selectedBarber) { barber in
                     NavigationStack {
