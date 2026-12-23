@@ -80,12 +80,15 @@ struct BarberDetailView: View {
 
 struct BarberDetailHeaderView: View {
     let barber: Barber
+    @Environment(\.openURL) private var openURL
+    @State private var showPhoneOptions = false
+    
+    private let phoneNumber = "+48 756-321-983"
     
     var body: some View {
         HStack(spacing: 16) {
             RemoteImageView(urlString: barber.imageURL)
-                .frame(height: 90)
-                .frame(width: 90)
+                .frame(width: 90, height: 90)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             
             VStack(alignment: .leading, spacing: 4) {
@@ -93,16 +96,35 @@ struct BarberDetailHeaderView: View {
                     .font(.title2)
                     .bold()
                 
-                HStack(spacing: 4) {
-                    Image(systemName: "phone.fill")
-                        .font(.body)
-                        .foregroundColor(.secondary)
-                    Text("+48 756-321-983")
-                        .font(.body)
-                        .foregroundColor(.secondary)
+                Button {
+                    showPhoneOptions = true
+                } label: {
+                    HStack(spacing: 4) {
+                        Image(systemName: "phone.fill")
+                        Text(phoneNumber)
+                    }
+                    .font(.body)
+                    .foregroundStyle(.blue)
                 }
+                .buttonStyle(.plain)
             }
             Spacer()
+        }
+        .confirmationDialog(
+            "Contact \(barber.name)",
+            isPresented: $showPhoneOptions,
+            titleVisibility: .visible
+        ) {
+            Button("Call \(phoneNumber)") {
+                let cleaned = phoneNumber.replacingOccurrences(of: "[^0-9+]", with: "", options: .regularExpression)
+                if let url = URL(string: "tel://\(cleaned)") {
+                    openURL(url)
+                }
+            }
+            Button("Copy phone number") {
+                UIPasteboard.general.string = phoneNumber
+            }
+            Button("Cancel", role: .cancel) {}
         }
     }
 }
